@@ -1,0 +1,154 @@
+# Orpheus Sensor Specifications
+# Expected rates, value ranges, and quality thresholds
+
+sensors:
+  imu:
+    topics:
+      - /orpheus/sensors/imu
+    expected_rate_hz: 12.5
+    rate_tolerance: 0.2  # Allow 20% deviation
+    fields:
+      linear_acceleration:
+        range: [-20.0, 20.0]  # m/s^2
+        units: "m/s^2"
+      angular_velocity:
+        range: [-5.0, 5.0]  # rad/s
+        units: "rad/s"
+      orientation:
+        type: quaternion
+        norm_tolerance: 0.01  # |q| should be ~1.0
+
+  heading:
+    topics:
+      - /orpheus/sensors/heading
+    expected_rate_hz: 12.5
+    rate_tolerance: 0.2
+    fields:
+      heading:
+        range: [0.0, 360.0]  # degrees
+        units: "degrees"
+        wrap: true  # Circular value
+
+  dvl_velocity:
+    topics:
+      - /orpheus/sensors/dvl_velocity
+    expected_rate_hz: 2.5
+    rate_tolerance: 0.3
+    fields:
+      velocity:
+        range: [-10.0, 10.0]  # m/s per axis
+        units: "m/s"
+
+  dvl_altitude:
+    topics:
+      - /orpheus/sensors/dvl_altitude
+    expected_rate_hz: 2.5
+    rate_tolerance: 0.3
+    fields:
+      altitude:
+        range: [0.0, 200.0]  # meters
+        units: "m"
+
+  dvl_fom:
+    topics:
+      - /orpheus/sensors/dvl_fom
+    expected_rate_hz: 2.5
+    rate_tolerance: 0.3
+    fields:
+      figure_of_merit:
+        range: [0.0, 1.0]  # quality metric
+        units: "dimensionless"
+        quality_threshold: 0.8  # FoM above this is good
+
+  ctd:
+    topics:
+      - /orpheus/environment/sensors/ctd_data
+    expected_rate_hz: 0.25
+    rate_tolerance: 0.5  # Slow sensors have more tolerance
+    fields:
+      conductivity:
+        range: [0.0, 70.0]  # mS/cm
+        units: "mS/cm"
+      temperature:
+        range: [-2.0, 35.0]  # Celsius
+        units: "C"
+      depth:
+        range: [0.0, 6000.0]  # meters
+        units: "m"
+      salinity:
+        range: [0.0, 45.0]  # PSU
+        units: "PSU"
+
+  altimeter:
+    topics:
+      - /orpheus/sensors/alt_data
+    expected_rate_hz: 0.16
+    rate_tolerance: 0.5
+    fields:
+      altitude:
+        range: [0.0, 200.0]
+        units: "m"
+
+  batteries:
+    topics:
+      - /orpheus/platform/batteries
+    expected_rate_hz: 4.0
+    rate_tolerance: 0.3
+    fields:
+      voltage:
+        range: [20.0, 60.0]  # Volts
+        units: "V"
+      current:
+        range: [-50.0, 50.0]  # Amps
+        units: "A"
+      state_of_charge:
+        range: [0.0, 100.0]  # Percent
+        units: "%"
+
+  lowbrain_health:
+    topics:
+      - /orpheus/platform/lowbrain_health
+    expected_rate_hz: 4.0
+    rate_tolerance: 0.3
+
+# Anomaly detection thresholds
+detection:
+  corruption:
+    nan_threshold: 0.01  # Max 1% NaN values
+    inf_threshold: 0.001  # Max 0.1% Inf values
+    range_violation_threshold: 0.05  # Max 5% out of range
+    stuck_value_window: 50  # Check for stuck values over N samples
+    stuck_value_threshold: 0.99  # 99% same value = stuck
+
+  dropout:
+    gap_multiplier: 3.0  # Gap > 3x expected interval = dropout
+    rate_deviation_threshold: 0.5  # Rate < 50% expected = problem
+    min_messages_for_stats: 10  # Need at least N messages
+
+  drift:
+    cusum_threshold: 5.0  # CUSUM drift detection threshold
+    window_size: 100  # Rolling window for drift detection
+    baseline_samples: 1000  # Samples to establish baseline
+
+# Topic relationships for cross-validation
+correlations:
+  - sensor1: heading
+    sensor2: imu
+    field1: heading
+    field2: angular_velocity.z
+    relationship: derivative
+    tolerance: 0.1
+
+  - sensor1: dvl_altitude
+    sensor2: ctd
+    field1: altitude
+    field2: depth
+    relationship: complementary
+    tolerance: 5.0  # meters
+
+# Online processing configuration
+online:
+  buffer_size: 1000  # Messages per topic buffer
+  batch_interval_sec: 1.0  # Feature extraction interval
+  alert_cooldown_sec: 10.0  # Minimum time between same alerts
+  latency_target_ms: 100  # Target processing latency

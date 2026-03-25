@@ -1,0 +1,67 @@
+[project]
+name = "orpheus-failure-prediction"
+version = "0.1.0"
+description = "Failure prediction system for Orpheus underwater vehicle using ROS 2 bag data"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [
+    {name = "Orpheus Team"}
+]
+
+dependencies = [
+    "mcap>=1.1.0",
+    "mcap-ros2-support>=0.5.0",
+    "numpy>=2.0",
+    "pandas>=2.0",
+    "scipy>=1.13",
+    "scikit-learn>=1.5",
+    "torch>=2.0",
+    "pyod>=1.1",
+    "stumpy>=1.12",
+    "ruptures>=1.1",
+    "plotly>=5.18",
+    "dash>=2.14",
+    "pyyaml>=6.0",
+    "tqdm>=4.66",
+    "pyarrow>=15.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=4.0",
+    "black>=24.0",
+    "ruff>=0.3",
+    "mypy>=1.8",
+    "jupyterlab>=4.0",
+]
+
+ros2 = [
+    "rclpy",
+]
+
+[project.scripts]
+orpheus-train = "orpheus_fp.scripts.train_offline:main"
+orpheus-online = "orpheus_fp.scripts.run_online:main"
+orpheus-dashboard = "orpheus_fp.visualization.dashboard:main"
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.black]
+line-length = 100
+target-version = ["py310"]
+
+[tool.ruff]
+line-length = 100
+select = ["E", "F", "W", "I", "UP"]
+
+[tool.mypy]
+python_version = "3.10"
+warn_return_any = true
+warn_unused_ignores = true
